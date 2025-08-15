@@ -4,9 +4,7 @@ from pathlib import Path
 from PIL import Image
 import magic
 
-from permission_utils import decode_permissions
-from hash_utils import compute_all_hashes
-from icon_utils import icon_for
+from utils import icon_for, decode_permissions, compute_all_hashes, get_file_owner
 
 def extract_metadata(file_path, show_icon=True):
     # Convert file path to Path object for easier manipulation
@@ -51,13 +49,8 @@ def extract_metadata(file_path, show_icon=True):
         metadata.append(f"  {algo}: {value}")
 
     # Retrieve file owner (Unix only; not supported on Windows)
-    if os.name != 'nt':
-        try:
-            import pwd  # Only available on Unix-like systems
-            owner = pwd.getpwuid(stats.st_uid).pw_name
-            metadata.append(f"{icon_for('owner', show_icon)}Owner: {owner}")
-        except Exception:
-            metadata.append(f"{icon_for('owner', show_icon)}Owner: [Unavailable]")
+    owner = get_file_owner(stats.st_uid)
+    metadata.append(f"{icon_for('owner', show_icon)}Owner: {owner}")
 
     # Attempt to extract embedded metadata from image files
     try:

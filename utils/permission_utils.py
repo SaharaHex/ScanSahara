@@ -1,4 +1,4 @@
-from icon_utils import icon_for
+from utils.icon_utils import icon_for
 
 def decode_permissions(octal_str, show_icon):
     # Mapping of octal digits to human-readable permission descriptions

@@ -6,30 +6,8 @@ from PyQt5.QtCore import Qt, QSettings
 from PyQt5.QtGui import QDropEvent
 
 from metadata_extractor import extract_metadata
-from export_utils import export_metadata_batch
-
-DARK_THEME = """
-QWidget {
-    background-color: #121212;
-    color: #e0e0e0;
-}
-QLabel, QTextEdit {
-    color: #e0e0e0;
-}
-QPushButton {
-    background-color: #333;
-    color: #e0e0e0;
-    border: 1px solid #555;
-    padding: 6px;
-}
-QPushButton:hover {
-    background-color: #444;
-}
-QTextEdit {
-    background-color: #1e1e1e;
-    border: 1px solid #555;
-}
-"""
+from utils import export_metadata_batch
+from ui.theme import apply_dark_mode, reset_theme
 
 class MetadataApp(QWidget):
     def __init__(self):
@@ -40,7 +18,7 @@ class MetadataApp(QWidget):
         self.last_file_paths = []    # Track last selected/dropped files for export
         # Apply saved theme
         if self.settings.value("dark_mode", "false") == "true":
-            self.apply_dark_mode()
+            apply_dark_mode(self)
 
     def init_ui(self):
         # Instruction label with dashed border for drag-and-drop
@@ -154,9 +132,6 @@ class MetadataApp(QWidget):
         self.settings.setValue("dark_mode", new_value)
 
         if new_value == "true":
-            self.apply_dark_mode()
+            apply_dark_mode(self)
         else:
-            self.setStyleSheet("")  # Reset to default
-
-    def apply_dark_mode(self):
-        self.setStyleSheet(DARK_THEME)
+            reset_theme(self) # Reset to default

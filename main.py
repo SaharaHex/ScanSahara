@@ -1,6 +1,6 @@
 import sys
 from PyQt5.QtWidgets import QApplication
-from ui import MetadataApp
+from ui.app_window import MetadataApp
 
 def main():
     app = QApplication(sys.argv)
