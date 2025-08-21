@@ -50,7 +50,8 @@ def extract_metadata(file_path, show_icon=True):
 
     # Retrieve file owner (Unix only; not supported on Windows)
     owner = get_file_owner(stats.st_uid)
-    metadata.append(f"{icon_for('owner', show_icon)}Owner: {owner}")
+    if owner != "[Unavailable]":
+        metadata.append(f"{icon_for('owner', show_icon)}Owner: {owner}")
 
     # Attempt to extract embedded metadata from image files
     try:

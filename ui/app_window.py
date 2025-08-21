@@ -36,7 +36,10 @@ class MetadataApp(QWidget):
         self.export_button.setEnabled(False)
 
         # Theme toggle button
-        self.theme_button = QPushButton("Toggle Dark Mode", self)
+        self.is_dark_mode = self.settings.value("dark_mode", "false") == "true"
+        self.theme_button = QPushButton(
+            "Switch to Light Mode" if self.is_dark_mode else "Switch to Dark Mode", self
+        )
         self.theme_button.clicked.connect(self.toggle_dark_mode)
 
         # Text area to display metadata output
@@ -102,7 +105,7 @@ class MetadataApp(QWidget):
                 f"📄 {path}\n"
                 + "-" * 60 + "\n"
                 + "\n".join(metadata) + "\n"
-                + "=" * 60 + "\n\n"
+                + "=" * 56 + "\n\n"
             )
         self.output.setText(output_text)
         self.export_button.setEnabled(True)  # Enable export button after metadata is shown
@@ -133,5 +136,7 @@ class MetadataApp(QWidget):
 
         if new_value == "true":
             apply_dark_mode(self)
+            self.theme_button.setText("Switch to Light Mode")
         else:
             reset_theme(self) # Reset to default
+            self.theme_button.setText("Switch to Dark Mode")
