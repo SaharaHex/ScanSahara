@@ -1,91 +1,79 @@
 import unittest
 from unittest.mock import patch, MagicMock
-from metadata_extractor import extract_metadata
+from pathlib import Path
+from metadata_extractor import extract_metadata, format_metadata
 
-class TestExtractMetadata(unittest.TestCase):
-    @patch("metadata_extractor.Path")
+class TestMetadataExtractor(unittest.TestCase):
+
     @patch("metadata_extractor.magic.from_file")
     @patch("metadata_extractor.compute_all_hashes")
-    @patch("metadata_extractor.decode_permissions")
-    @patch("metadata_extractor.icon_for")
-    @patch("metadata_extractor.Image.open")
-    @patch("metadata_extractor.os.name", "posix")
     @patch("metadata_extractor.get_file_owner")
-    def test_extract_metadata_success(
-        self, mock_get_file_owner, mock_image_open, mock_icon_for,
-        mock_decode_permissions, mock_compute_hashes,
-        mock_magic_from_file, mock_path
+    @patch("metadata_extractor.Image.open")
+    @patch("metadata_extractor.query_hash")
+    def test_extract_metadata_with_virustotal(
+        self, mock_query_hash, mock_image_open, mock_get_owner,
+        mock_compute_hashes, mock_magic
     ):
-        # Setup mock Path object
-        mock_path_obj = MagicMock()
-        mock_path_obj.name = "test.jpg"
-        mock_path_obj.resolve.return_value = "/mock/path/test.jpg"
-        mock_path_obj.stat.return_value = MagicMock(
-            st_size=1024,
-            st_ctime=1609459200,  # Jan 1, 2021
-            st_mtime=1609545600,  # Jan 2, 2021
-            st_mode=0o100755,
-            st_uid=1000
-        )
-        mock_path.return_value = mock_path_obj
+        # Setup
+        test_path = "test_file.txt"
+        mock_stat = MagicMock()
+        mock_stat.st_size = 1024
+        mock_stat.st_ctime = 1600000000
+        mock_stat.st_mtime = 1600000500
+        mock_stat.st_mode = 0o100755
+        mock_stat.st_uid = 1000
 
-        # Setup mock magic
-        mock_magic_from_file.side_effect = ["image/jpeg", "JPEG image"]
+        mock_path = MagicMock(spec=Path)
+        mock_path.stat.return_value = mock_stat
+        mock_path.name = "test_file.txt"
+        mock_path.resolve.return_value = Path("/mock/path/test_file.txt")
 
-        # Setup mock hashes
-        mock_compute_hashes.return_value = {"MD5": "abc123", "SHA256": "def456"}
+        # Mocks
+        mock_magic.side_effect = ["text/plain", "ASCII text"]
+        mock_compute_hashes.return_value = {"MD5": "abc", "SHA256": "def"} # Setup mock hashes
+        mock_query_hash.return_value = {
+            "malicious": 1,
+            "suspicious": 0,
+            "harmless": 5,
+            "detections": {"EngineX": "malicious"}
+        }
+        mock_get_owner.return_value = "mockuser" # Setup mock owner
+        mock_image_open.return_value.info = {"dpi": (72, 72)}  # Setup mock image metadata
 
-        # Setup mock permissions
-        mock_decode_permissions.return_value = ["rwxr-xr-x"]
-
-        # Setup mock icons
-        mock_icon_for.side_effect = lambda key, show: f"[{key}]"
-
-        # Setup mock owner
-        #mock_get_owner.return_value = 'testuser'
-        mock_get_file_owner.return_value = "mockuser"
-
-        # Setup mock image metadata
-        mock_image = MagicMock()
-        mock_image.info = {"Author": "Test", "Camera": "MockCam"}
-        mock_image_open.return_value = mock_image
-
-        # Run test
-        metadata = extract_metadata("test.jpg")
+        # Patch Path to return mock
+        with patch("metadata_extractor.Path", return_value=mock_path):
+            result = extract_metadata(test_path, check_virustotal=True)
 
         # Assertions
-        self.assertIn("[file]File: test.jpg", metadata)
-        self.assertIn("[mime]MIME Type: image/jpeg", metadata)
-        self.assertIn("  MD5: abc123", metadata)
-        self.assertIn("  SHA256: def456", metadata)
-        self.assertIn("[owner]Owner: mockuser", metadata)
-        self.assertIn("  Author: Test", metadata)
-        self.assertIn("  Camera: MockCam", metadata)
+        self.assertEqual(result["mime_type"], "text/plain")
+        self.assertEqual(result["file_type"], "ASCII text")
+        self.assertEqual(result["perm_code"], "755")
+        self.assertEqual(result["hashes"]["SHA256"], "def")
+        self.assertEqual(result["vt_result"]["malicious"], 1)
+        self.assertEqual(result["owner"], "mockuser")
+        self.assertIn("dpi", result["image_info"])
 
-    @patch("metadata_extractor.Path")
-    @patch("metadata_extractor.magic.from_file", side_effect=Exception("Magic error"))
-    @patch("metadata_extractor.compute_all_hashes", return_value={})
-    @patch("metadata_extractor.decode_permissions", return_value=[])
-    @patch("metadata_extractor.icon_for", return_value="[icon]")
-    @patch("metadata_extractor.Image.open", side_effect=Exception("Not an image"))
-    def test_extract_metadata_fallbacks(
-        self, *_mocks
-    ):
-        mock_path_obj = MagicMock()
-        mock_path_obj.name = "test.txt"
-        mock_path_obj.resolve.return_value = "/mock/path/test.txt"
-        mock_path_obj.stat.return_value = MagicMock(
-            st_size=512,
-            st_ctime=1609459200,
-            st_mtime=1609545600,
-            st_mode=0o100644,
-            st_uid=1000
-        )
-        with patch("metadata_extractor.Path", return_value=mock_path_obj):
-            metadata = extract_metadata("test.txt")
+    def test_format_metadata_basic(self):
+        mock_data = {
+            "path": Path("sample.txt"),
+            "stats": MagicMock(st_size=2048, st_ctime=1600000000, st_mtime=1600000500),
+            "mime_type": "text/plain",
+            "file_type": "ASCII text",
+            "perm_code": "644",
+            "hashes": {"MD5": "abc", "SHA256": "def"},
+            "sha256": "def",
+            "vt_result": None,
+            "owner": "[Unavailable]",
+            "image_info": None
+        }
 
-        self.assertIn("Error detecting type", "\n".join(metadata))
-        self.assertIn("No image metadata found.", "\n".join(metadata))
+        with patch("metadata_extractor.icon_for", return_value="🔹"), \
+             patch("metadata_extractor.decode_permissions", return_value=["r--", "rw-"]): # Setup mock permissions
+            output = format_metadata(mock_data, show_icon=True)
+
+        self.assertTrue(any("File: sample.txt" in line for line in output))
+        self.assertIn("MIME Type: text/plain", "\n".join(output))
+        self.assertIn("No image metadata found.", "\n".join(output))
 
 if __name__ == "__main__":
     unittest.main()

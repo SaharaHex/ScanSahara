@@ -11,7 +11,11 @@ ICONS = {
     "group": "👥",
     "others": "🌍",
     "hashes": "🔑",
-    "image_meta": "🖼️"
+    "image_meta": "🖼️",
+    "virus_total": "🛡️",
+    "high_risk": "🔴",
+    "suspicious": "🟠",
+    "clean": "🟢"
 }
 
 def icon_for(key, show_icon):

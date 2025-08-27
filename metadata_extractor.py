@@ -1,12 +1,12 @@
-import os
 import time
 from pathlib import Path
 from PIL import Image
 import magic
 
-from utils import icon_for, decode_permissions, compute_all_hashes, get_file_owner
+from utils import icon_for, decode_permissions, compute_all_hashes, get_file_owner, get_threat_color
+from api.virustotal_api import query_hash  # Add this import
 
-def extract_metadata(file_path, show_icon=True):
+def extract_metadata(file_path, check_virustotal=False):
     # Convert file path to Path object for easier manipulation
     path = Path(file_path)
 
@@ -27,7 +27,36 @@ def extract_metadata(file_path, show_icon=True):
 
     # Compute multiple cryptographic hashes (e.g., MD5, SHA256)
     hashes = compute_all_hashes(file_path)
+    # After computing hashes, used for VirusTotal
+    sha256 = hashes.get("SHA256")
 
+    # Optionally query VirusTotal
+    vt_result = None
+    if check_virustotal and sha256:
+        vt_result = query_hash(sha256)
+
+    try:
+        img = Image.open(file_path)
+        image_info = img.info if img.info else None
+    except Exception:
+        image_info = None
+
+    return {
+        "path": path,
+        "stats": stats,
+        "mime_type": mime_type,
+        "file_type": file_type,
+        "perm_code": perm_code,
+        "hashes": hashes,
+        "sha256": sha256,
+        "vt_result": vt_result,
+        "owner": get_file_owner(stats.st_uid),
+        "image_info": image_info
+    }
+
+def format_metadata(data, show_icon=True):
+    path = data["path"]
+    stats = data["stats"]
     # Initialize metadata list with basic file attributes
     metadata = [
         f"{icon_for('file', show_icon)}File: {path.name}",
@@ -35,34 +64,44 @@ def extract_metadata(file_path, show_icon=True):
         f"{icon_for('size', show_icon)}Size: {stats.st_size} bytes",
         f"{icon_for('created', show_icon)}Created: {time.ctime(stats.st_ctime)}",
         f"{icon_for('modified', show_icon)}Modified: {time.ctime(stats.st_mtime)}",
-        f"{icon_for('mime', show_icon)}MIME Type: {mime_type}",
-        f"{icon_for('type', show_icon)}File Type: {file_type}",
-        f"{icon_for('permissions', show_icon)}Permissions: {perm_code}",
+        f"{icon_for('mime', show_icon)}MIME Type: {data['mime_type']}",
+        f"{icon_for('type', show_icon)}File Type: {data['file_type']}",
+        f"{icon_for('permissions', show_icon)}Permissions: {data['perm_code']}",
     ]
 
     # Decode permission bits into human-readable format (e.g., rwx)
-    metadata.extend(decode_permissions(perm_code, show_icon))
+    metadata.extend(decode_permissions(data["perm_code"], show_icon))
 
     # Append hash values to metadata
     metadata.append(f"\n{icon_for('hashes', show_icon)}File Hashes:")
-    for algo, value in hashes.items():
+    for algo, value in data["hashes"].items():
         metadata.append(f"  {algo}: {value}")
 
+    # Optionally query VirusTotal
+    if data["vt_result"]:
+        vt = data["vt_result"]
+        if "error" in vt:
+            metadata.append(f"\n{icon_for('virus_total', show_icon)} VirusTotal: {vt['error']}")
+        else:
+            threat_level = get_threat_color(vt.get("malicious", 0), vt.get("suspicious", 0), show_icon)
+            metadata.append(f"\n{icon_for('virus_total', show_icon)} VirusTotal Scan: {threat_level}")
+            metadata.append(f"  Malicious: {vt['malicious']}")
+            metadata.append(f"  Suspicious: {vt['suspicious']}")
+            metadata.append(f"  Harmless: {vt['harmless']}")
+            metadata.append(f"  Detections:")
+            for engine, category in vt["detections"].items():
+                metadata.append(f"    {engine}: {category}")
+
     # Retrieve file owner (Unix only; not supported on Windows)
-    owner = get_file_owner(stats.st_uid)
-    if owner != "[Unavailable]":
-        metadata.append(f"{icon_for('owner', show_icon)}Owner: {owner}")
+    if data["owner"] != "[Unavailable]":
+        metadata.append(f"{icon_for('owner', show_icon)}Owner: {data['owner']}")
 
     # Attempt to extract embedded metadata from image files
-    try:
-        img = Image.open(file_path)
-        if img.info:
-            metadata.append(f"\n{icon_for('image_meta', show_icon)}Embedded Metadata:")
-            for key, value in img.info.items():
-                metadata.append(f"  {key}: {value}")
-        else:
-            metadata.append(f"\n{icon_for('image_meta', show_icon)}No image metadata found.")
-    except Exception:
+    if data["image_info"]:
+        metadata.append(f"\n{icon_for('image_meta', show_icon)}Embedded Metadata:")
+        for key, value in data["image_info"].items():
+            metadata.append(f"  {key}: {value}")
+    else:
         # Handle non-image files or unreadable formats
         metadata.append(f"\n{icon_for('image_meta', show_icon)}No image metadata found.")
 
