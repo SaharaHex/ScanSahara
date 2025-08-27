@@ -3,7 +3,7 @@ from PyQt5.QtWidgets import (
     QWidget, QLabel, QPushButton,
     QVBoxLayout, QFileDialog, QTextEdit, QMessageBox
 )
-from PyQt5.QtCore import Qt, QSettings
+from PyQt5.QtCore import Qt, QSettings, QTimer
 from PyQt5.QtGui import QDropEvent
 
 from metadata_extractor import extract_metadata, format_metadata
@@ -11,19 +11,31 @@ from utils import export_metadata_batch
 from ui.theme import apply_dark_mode, reset_theme
 
 class MetadataApp(QWidget):
+    DARK_MODE_KEY = "dark_mode"
+    APP_ORG = "ScanSahara"
+    APP_NAME = "FileMetadataViewer"
+
     def __init__(self):
         super().__init__()
-        self.settings = QSettings("MDev", "MetadataViewer")  # Persistent settings
-        self.init_ui()               # Set up UI components
-        self.setAcceptDrops(True)    # Enable drag-and-drop support
-        self.last_file_paths = []    # Track last selected/dropped files for export
-        self.cached_metadata = {}    # Cached data without_icons for export to JSON
-        self.last_virustotal_check = 0  # Timestamp of last check
-        # Apply saved theme
-        if self.settings.value("dark_mode", "false") == "true":
-            apply_dark_mode(self)
+        self.settings = QSettings(self.APP_ORG, self.APP_NAME) # Persistent settings
+        self.setAcceptDrops(True) # Enable drag-and-drop support
+        self.last_file_paths = [] # Track last selected/dropped files for export
+        self.cached_metadata = {} # Cached data without_icons for export to JSON
 
-    def init_ui(self):
+        self.virustotal_timer = QTimer(self)
+        self.virustotal_timer.setInterval(60000)  # 60 seconds
+        self.virustotal_timer.setSingleShot(True)
+        self.countdown_timer = QTimer(self)
+        self.countdown_timer.setInterval(1000)  # Update every second
+        self.countdown_timer.timeout.connect(self.update_countdown)
+        self.remaining_seconds = 0
+
+        # Set up UI components
+        self.create_widgets()
+        self.setup_layout()
+        self.apply_initial_settings()
+
+    def create_widgets(self):
         # Instruction label with dashed border for drag-and-drop
         self.label = QLabel('Select a file or drag one here', self)
         self.label.setAlignment(Qt.AlignCenter)
@@ -39,7 +51,7 @@ class MetadataApp(QWidget):
         self.export_button.setEnabled(False)
 
         # Theme toggle button
-        self.is_dark_mode = self.settings.value("dark_mode", "false") == "true"
+        self.is_dark_mode = self.settings.value(self.DARK_MODE_KEY, "false").lower()  == "true"
         self.theme_button = QPushButton(
             "Switch to Light Mode" if self.is_dark_mode else "Switch to Dark Mode", self
         )
@@ -48,12 +60,16 @@ class MetadataApp(QWidget):
         # VirusTotal check button
         self.virustotal_button = QPushButton("Check file hash with VirusTotal", self)
         self.virustotal_button.clicked.connect(self.check_virustotal)
-        self.virustotal_button.setEnabled(False)  # Enable after metadata is shown
+        self.virustotal_button.setEnabled(False) # Enable after metadata is shown
+        self.countdown_label = QLabel("", self)
+        self.countdown_label.setAlignment(Qt.AlignCenter)
+        self.countdown_label.setStyleSheet("color: #888; font-size: 12px;")
 
         # Text area to display metadata output
         self.output = QTextEdit(self)
         self.output.setReadOnly(True)
 
+    def setup_layout(self):
         # Arrange widgets vertically
         layout = QVBoxLayout()
         layout.addWidget(self.label)
@@ -61,18 +77,22 @@ class MetadataApp(QWidget):
         layout.addWidget(self.export_button)
         layout.addWidget(self.output)
         layout.addWidget(self.virustotal_button)
+        layout.addWidget(self.countdown_label)
         layout.addWidget(self.theme_button)
-
         self.setLayout(layout)
+
+    def apply_initial_settings(self):
         self.setWindowTitle('ScanSahara - File Metadata Viewer')
         self.resize(500, 400)
+        if self.is_dark_mode: # Apply saved theme
+            apply_dark_mode(self)
 
     def dragEnterEvent(self, event):
         # Highlight drop area when file is dragged over
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
 
-            if self.settings.value("dark_mode", "false") == "true":
+            if self.settings.value(self.DARK_MODE_KEY, "false").lower()  == "true":
                 self.label.setStyleSheet("border: 2px dashed #0078D7; background-color: #4c6476; padding: 20px;") # Grey
             else:
                 self.label.setStyleSheet("border: 2px dashed #0078D7; background-color: #e6f2ff; padding: 20px;") # Blue
@@ -145,9 +165,9 @@ class MetadataApp(QWidget):
 
     def toggle_dark_mode(self):
         # Switch to theme - dark mode
-        current = self.settings.value("dark_mode", "false")
+        current = self.settings.value(self.DARK_MODE_KEY, "false")
         new_value = "false" if current == "true" else "true"
-        self.settings.setValue("dark_mode", new_value)
+        self.settings.setValue(self.DARK_MODE_KEY, new_value)
 
         if new_value == "true":
             apply_dark_mode(self)
@@ -158,8 +178,7 @@ class MetadataApp(QWidget):
 
     def check_virustotal(self):
         # Check file hash with VirusTotal
-        current_time = time.time()
-        if current_time - self.last_virustotal_check < 60:
+        if self.virustotal_timer.isActive():
             QMessageBox.information(self, "Rate Limit", "Please wait at least 1 minute between VirusTotal checks.")
             return
 
@@ -168,9 +187,9 @@ class MetadataApp(QWidget):
             return
 
         recent_files = self.last_file_paths[-4:] # Get up to the last 4 files (4 lookups / min)
-
         output_text = ""
         self.cached_metadata = {}  # Clear previous cache
+
         for path in recent_files:
             # Get metadata, run operation once
             raw_data = extract_metadata(path, check_virustotal=True)
@@ -187,4 +206,19 @@ class MetadataApp(QWidget):
             self.cached_metadata[path] = without_icons  # Cache it
 
         self.output.setText(output_text)
-        self.last_virustotal_check = current_time  # Update timestamp
+        self.virustotal_timer.start()  # Start cooldown *after* first check
+        self.remaining_seconds = 60
+        self.countdown_label.setText("Next VirusTotal check available in 60 seconds")
+        self.countdown_timer.start()
+        self.virustotal_timer.start()
+
+    def update_countdown(self):
+        # Counter for next VirusTotal API call availability
+        self.remaining_seconds -= 1
+        if self.remaining_seconds <= 0:
+            self.countdown_label.setText("")
+            self.countdown_timer.stop()
+        else:
+            self.countdown_label.setText(
+                f"Next VirusTotal check available in {self.remaining_seconds} seconds"
+            )
