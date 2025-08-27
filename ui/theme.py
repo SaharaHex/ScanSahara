@@ -3,7 +3,7 @@ QWidget {
     background-color: #121212;
     color: #e0e0e0;
 }
-QLabel, QTextEdit {
+QLabel, QTextEdit, QLineEdit {
     color: #e0e0e0;
 }
 QPushButton {
@@ -15,7 +15,7 @@ QPushButton {
 QPushButton:hover {
     background-color: #444;
 }
-QTextEdit {
+QTextEdit, QLineEdit {
     background-color: #1e1e1e;
     border: 1px solid #555;
 }

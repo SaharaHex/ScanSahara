@@ -1,23 +1,17 @@
-import time
 from PyQt5.QtWidgets import (
     QWidget, QLabel, QPushButton,
-    QVBoxLayout, QFileDialog, QTextEdit, QMessageBox
+    QVBoxLayout, QFileDialog, QTextEdit, QMessageBox, QLineEdit
 )
-from PyQt5.QtCore import Qt, QSettings, QTimer
+from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtGui import QDropEvent
 
 from metadata_extractor import extract_metadata, format_metadata
-from utils import export_metadata_batch
+from utils import export_metadata_batch, save_api_key, get_api_key, is_dark_mode_enabled, toggle_dark_mode_setting
 from ui.theme import apply_dark_mode, reset_theme
 
 class MetadataApp(QWidget):
-    DARK_MODE_KEY = "dark_mode"
-    APP_ORG = "ScanSahara"
-    APP_NAME = "FileMetadataViewer"
-
     def __init__(self):
         super().__init__()
-        self.settings = QSettings(self.APP_ORG, self.APP_NAME) # Persistent settings
         self.setAcceptDrops(True) # Enable drag-and-drop support
         self.last_file_paths = [] # Track last selected/dropped files for export
         self.cached_metadata = {} # Cached data without_icons for export to JSON
@@ -51,7 +45,7 @@ class MetadataApp(QWidget):
         self.export_button.setEnabled(False)
 
         # Theme toggle button
-        self.is_dark_mode = self.settings.value(self.DARK_MODE_KEY, "false").lower()  == "true"
+        self.is_dark_mode = is_dark_mode_enabled()
         self.theme_button = QPushButton(
             "Switch to Light Mode" if self.is_dark_mode else "Switch to Dark Mode", self
         )
@@ -64,6 +58,9 @@ class MetadataApp(QWidget):
         self.countdown_label = QLabel("", self)
         self.countdown_label.setAlignment(Qt.AlignCenter)
         self.countdown_label.setStyleSheet("color: #888; font-size: 12px;")
+
+        self.api_key_button = QPushButton("Set API Key", self)
+        self.api_key_button.clicked.connect(self.show_api_key_dialog)
 
         # Text area to display metadata output
         self.output = QTextEdit(self)
@@ -78,6 +75,7 @@ class MetadataApp(QWidget):
         layout.addWidget(self.output)
         layout.addWidget(self.virustotal_button)
         layout.addWidget(self.countdown_label)
+        layout.addWidget(self.api_key_button)
         layout.addWidget(self.theme_button)
         self.setLayout(layout)
 
@@ -92,7 +90,7 @@ class MetadataApp(QWidget):
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
 
-            if self.settings.value(self.DARK_MODE_KEY, "false").lower()  == "true":
+            if is_dark_mode_enabled():
                 self.label.setStyleSheet("border: 2px dashed #0078D7; background-color: #4c6476; padding: 20px;") # Grey
             else:
                 self.label.setStyleSheet("border: 2px dashed #0078D7; background-color: #e6f2ff; padding: 20px;") # Blue
@@ -165,9 +163,7 @@ class MetadataApp(QWidget):
 
     def toggle_dark_mode(self):
         # Switch to theme - dark mode
-        current = self.settings.value(self.DARK_MODE_KEY, "false")
-        new_value = "false" if current == "true" else "true"
-        self.settings.setValue(self.DARK_MODE_KEY, new_value)
+        new_value = toggle_dark_mode_setting()
 
         if new_value == "true":
             apply_dark_mode(self)
@@ -178,6 +174,15 @@ class MetadataApp(QWidget):
 
     def check_virustotal(self):
         # Check file hash with VirusTotal
+        api_key = get_api_key()
+        if not api_key:
+            QMessageBox.warning(
+                self,
+                "Missing API Key",
+                "Please set your VirusTotal API key first, using the 'Set API Key' button."
+            )
+            return
+
         if self.virustotal_timer.isActive():
             QMessageBox.information(self, "Rate Limit", "Please wait at least 1 minute between VirusTotal checks.")
             return
@@ -222,3 +227,30 @@ class MetadataApp(QWidget):
             self.countdown_label.setText(
                 f"Next VirusTotal check available in {self.remaining_seconds} seconds"
             )
+
+    def show_api_key_dialog(self):
+        dialog = QWidget()
+        dialog.setWindowTitle("Enter API Key")
+        dialog.setFixedSize(400, 120)
+        if self.is_dark_mode: # Apply saved theme
+            apply_dark_mode(dialog)
+
+        label = QLabel("VirusTotal API Key:", dialog)
+        input_field = QLineEdit(dialog)
+        input_field.setEchoMode(QLineEdit.Password)
+        input_field.setText(str(get_api_key()))
+
+        save_button = QPushButton("Save", dialog)
+        save_button.clicked.connect(lambda: self.save_api_key_and_close(input_field.text().strip(), dialog))
+
+        layout = QVBoxLayout()
+        layout.addWidget(label)
+        layout.addWidget(input_field)
+        layout.addWidget(save_button)
+        dialog.setLayout(layout)
+        dialog.show()
+
+    def save_api_key_and_close(self, key, dialog):
+        save_api_key(key)
+        QMessageBox.information(self, "Saved", "API Key saved successfully.")
+        dialog.close()
