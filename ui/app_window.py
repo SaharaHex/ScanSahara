@@ -65,6 +65,10 @@ class MetadataApp(QWidget):
         self.output = QTextEdit(self)
         self.output.setReadOnly(True)
 
+        self.footer_label = QPushButton("⚠️ This tool is for learning purposes only. Click for more info.", self)
+        self.footer_label.setObjectName("disclaimerButton")
+        self.footer_label.clicked.connect(self.show_disclaimer_dialog)
+
     def setup_layout(self):
         # Arrange widgets vertically
         layout = QVBoxLayout()
@@ -76,6 +80,7 @@ class MetadataApp(QWidget):
         layout.addWidget(self.countdown_label)
         layout.addWidget(self.api_key_button)
         layout.addWidget(self.theme_button)
+        layout.addWidget(self.footer_label)
         self.setLayout(layout)
 
     def apply_initial_settings(self):
@@ -104,8 +109,8 @@ class MetadataApp(QWidget):
         urls = event.mimeData().urls()
         if urls:
             file_paths = [url.toLocalFile() for url in urls]
-            if len(file_paths) > 5:
-                self.output.setText("⚠️ Too many files dropped. Please select up to 5 files.")
+            if len(file_paths) > 10:
+                self.output.setText("⚠️ Too many files dropped. Please select up to 10 files.")
             else:
                 self.display_metadata(file_paths)
         self.reset_label()
@@ -253,3 +258,15 @@ class MetadataApp(QWidget):
         save_api_key(key)
         QMessageBox.information(self, "Saved", "API Key saved successfully.")
         dialog.close()
+
+    def show_disclaimer_dialog(self):
+        QMessageBox.information(
+            self,
+            "Disclaimer",
+            (
+                "This tool is intended for educational and informational purposes only.\n\n"
+                "The presence or absence of metadata, hashes, or VirusTotal results does not guarantee "
+                "the safety of any file.\n\nAlways use trusted antivirus software and exercise caution "
+                "when handling unknown or suspicious files."
+            )
+        )

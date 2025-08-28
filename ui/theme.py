@@ -19,6 +19,23 @@ QTextEdit, QLineEdit {
     background-color: #1e1e1e;
     border: 1px solid #555;
 }
+QPushButton:disabled {
+    background-color: #222;
+    color: #555;
+    border: 1px solid #333;
+}
+QPushButton#disclaimerButton {
+    background-color: transparent;
+    border: none;
+    color: #777;
+    font-size: 11px;
+    padding: 6px;
+    text-align: center;
+}
+QPushButton#disclaimerButton:hover {
+    color: #aaa;
+    text-decoration: underline;
+}
 """
 
 def apply_dark_mode(widget):
