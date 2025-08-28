@@ -51,14 +51,14 @@ class MetadataApp(QWidget):
         self.theme_button.clicked.connect(self.toggle_dark_mode)
 
         # VirusTotal check button
-        self.virustotal_button = QPushButton("Check file hash with VirusTotal", self)
+        self.virustotal_button = QPushButton("🛡️ Check file hash with VirusTotal", self)
         self.virustotal_button.clicked.connect(self.check_virustotal)
         self.virustotal_button.setEnabled(False) # Enable after metadata is shown
         self.countdown_label = QLabel("", self)
         self.countdown_label.setAlignment(Qt.AlignCenter)
         self.countdown_label.setStyleSheet("color: #888; font-size: 12px;")
 
-        self.api_key_button = QPushButton("Set API Key", self)
+        self.api_key_button = QPushButton("🔐 Set API Key", self)
         self.api_key_button.clicked.connect(self.show_api_key_dialog)
 
         # Text area to display metadata output
@@ -80,7 +80,7 @@ class MetadataApp(QWidget):
 
     def apply_initial_settings(self):
         self.setWindowTitle('ScanSahara - File Metadata Viewer')
-        self.resize(500, 400)
+        self.resize(500, 500)
         if is_dark_mode_enabled(): # Apply saved theme
             apply_dark_mode(self)
 
@@ -145,7 +145,7 @@ class MetadataApp(QWidget):
         self.export_button.setEnabled(True)  # Enable export button after metadata is shown
         self.virustotal_button.setEnabled(True)
         count = min(len(self.last_file_paths), 4)
-        self.virustotal_button.setText(f"Check file hash with VirusTotal (Last {count} Files)")
+        self.virustotal_button.setText(f"🛡️ Check file hash with VirusTotal (Last {count} Files)")
 
     def handle_export_clicked(self):
         # Export metadata for last viewed files to JSON

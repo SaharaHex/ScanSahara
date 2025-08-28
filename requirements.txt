@@ -1,3 +1,4 @@
+cryptography==45.0.6
 requests==2.32.5
 Pillow==11.3.0
 PyQt5==5.15.11
