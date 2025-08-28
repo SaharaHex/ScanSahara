@@ -1,7 +1,6 @@
 import requests
+from utils import get_api_key
 
-# Replace with your actual VirusTotal API key
-API_KEY = ""
 BASE_URL = "https://www.virustotal.com/api/v3/files"
 
 def query_hash(file_hash):
@@ -11,7 +10,7 @@ def query_hash(file_hash):
     """
 
     headers = {
-        "x-apikey": API_KEY
+        "x-apikey": get_api_key()
     }
 
     url = f"{BASE_URL}/{file_hash}"
