@@ -45,9 +45,8 @@ class MetadataApp(QWidget):
         self.export_button.setEnabled(False)
 
         # Theme toggle button
-        self.is_dark_mode = is_dark_mode_enabled()
         self.theme_button = QPushButton(
-            "Switch to Light Mode" if self.is_dark_mode else "Switch to Dark Mode", self
+            "Switch to Light Mode" if is_dark_mode_enabled() else "Switch to Dark Mode", self
         )
         self.theme_button.clicked.connect(self.toggle_dark_mode)
 
@@ -82,7 +81,7 @@ class MetadataApp(QWidget):
     def apply_initial_settings(self):
         self.setWindowTitle('ScanSahara - File Metadata Viewer')
         self.resize(500, 400)
-        if self.is_dark_mode: # Apply saved theme
+        if is_dark_mode_enabled(): # Apply saved theme
             apply_dark_mode(self)
 
     def dragEnterEvent(self, event):
@@ -232,7 +231,7 @@ class MetadataApp(QWidget):
         dialog = QWidget()
         dialog.setWindowTitle("Enter API Key")
         dialog.setFixedSize(400, 120)
-        if self.is_dark_mode: # Apply saved theme
+        if is_dark_mode_enabled(): # Apply saved theme
             apply_dark_mode(dialog)
 
         label = QLabel("VirusTotal API Key:", dialog)
