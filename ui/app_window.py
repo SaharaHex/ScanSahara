@@ -3,11 +3,12 @@ from PyQt5.QtWidgets import (
     QVBoxLayout, QFileDialog, QTextEdit, QMessageBox, QLineEdit
 )
 from PyQt5.QtCore import Qt, QTimer
-from PyQt5.QtGui import QDropEvent
+from PyQt5.QtGui import QDropEvent, QIcon
 
 from metadata_extractor import extract_metadata, format_metadata
 from utils import export_metadata_batch, save_api_key, get_api_key, is_dark_mode_enabled, toggle_dark_mode_setting
 from ui.theme import apply_dark_mode, reset_theme
+from ui.about_dialog import AboutDialog
 
 class MetadataApp(QWidget):
     def __init__(self):
@@ -67,7 +68,7 @@ class MetadataApp(QWidget):
 
         self.footer_label = QPushButton("⚠️ This tool is for learning purposes only. Click for more info.", self)
         self.footer_label.setObjectName("disclaimerButton")
-        self.footer_label.clicked.connect(self.show_disclaimer_dialog)
+        self.footer_label.clicked.connect(self.show_about_dialog)
 
     def setup_layout(self):
         # Arrange widgets vertically
@@ -85,6 +86,7 @@ class MetadataApp(QWidget):
 
     def apply_initial_settings(self):
         self.setWindowTitle('ScanSahara - File Metadata Viewer')
+        self.setWindowIcon(QIcon("assets/app_icon.png"))
         self.resize(500, 500)
         if is_dark_mode_enabled(): # Apply saved theme
             apply_dark_mode(self)
@@ -235,6 +237,7 @@ class MetadataApp(QWidget):
     def show_api_key_dialog(self):
         dialog = QWidget()
         dialog.setWindowTitle("Enter API Key")
+        dialog.setWindowIcon(QIcon("assets/app_icon.png"))
         dialog.setFixedSize(400, 120)
         if is_dark_mode_enabled(): # Apply saved theme
             apply_dark_mode(dialog)
@@ -259,14 +262,6 @@ class MetadataApp(QWidget):
         QMessageBox.information(self, "Saved", "API Key saved successfully.")
         dialog.close()
 
-    def show_disclaimer_dialog(self):
-        QMessageBox.information(
-            self,
-            "Disclaimer",
-            (
-                "This tool is intended for educational and informational purposes only.\n\n"
-                "The presence or absence of metadata, hashes, or VirusTotal results does not guarantee "
-                "the safety of any file.\n\nAlways use trusted antivirus software and exercise caution "
-                "when handling unknown or suspicious files."
-            )
-        )
+    def show_about_dialog(self):
+        dialog = AboutDialog(self)
+        dialog.exec_()
