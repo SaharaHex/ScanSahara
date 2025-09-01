@@ -38,8 +38,22 @@ QPushButton#disclaimerButton:hover {
 }
 """
 
+LIGHT_THEME = """
+QPushButton#disclaimerButton {
+    background-color: transparent;
+    border: none;
+    font-size: 11px;
+    padding: 6px;
+    text-align: center;
+}
+QPushButton#disclaimerButton:hover {
+    color: #ad591f;
+    text-decoration: underline;
+}
+"""
+
 def apply_dark_mode(widget):
     widget.setStyleSheet(DARK_THEME)
 
 def reset_theme(widget):
-    widget.setStyleSheet("")
+    widget.setStyleSheet(LIGHT_THEME)

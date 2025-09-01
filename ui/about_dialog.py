@@ -2,6 +2,7 @@
 from PyQt5.QtWidgets import QDialog, QLabel, QVBoxLayout, QPushButton
 from PyQt5.QtGui import QPixmap, QCursor
 from PyQt5.QtCore import Qt
+from utils import resource_path
 
 class AboutDialog(QDialog):
     def __init__(self, parent=None):
@@ -14,7 +15,8 @@ class AboutDialog(QDialog):
 
         # Logo
         self.logo = QLabel()
-        pixmap = QPixmap("assets/app_icon.png").scaled(64, 64, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        image_path = resource_path("assets/app_icon.png")
+        pixmap = QPixmap(image_path).scaled(64, 64, Qt.KeepAspectRatio, Qt.SmoothTransformation)
         self.logo.setPixmap(pixmap)
         self.logo.setAlignment(Qt.AlignCenter)
         self.logo.setCursor(QCursor(Qt.PointingHandCursor))
@@ -61,7 +63,8 @@ class AboutDialog(QDialog):
         layout = QVBoxLayout()
 
         label = QLabel()
-        pixmap = QPixmap("assets/app_icon.png").scaled(256, 256, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        image_path = resource_path("assets/app_icon.png")
+        pixmap = QPixmap(image_path).scaled(256, 256, Qt.KeepAspectRatio, Qt.SmoothTransformation)
         label.setPixmap(pixmap)
         label.setAlignment(Qt.AlignCenter)
 

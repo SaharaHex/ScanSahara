@@ -3,7 +3,7 @@ from pathlib import Path
 from PIL import Image
 import magic
 
-from utils import icon_for, decode_permissions, compute_all_hashes, get_file_owner, get_threat_color
+from utils import icon_for, decode_permissions, compute_all_hashes, get_file_owner, get_threat_color, format_file_size
 from api.virustotal_api import query_hash  # Add this import
 
 def extract_metadata(file_path, check_virustotal=False):
@@ -61,7 +61,7 @@ def format_metadata(data, show_icon=True):
     metadata = [
         f"{icon_for('file', show_icon)}File: {path.name}",
         f"{icon_for('path', show_icon)}Path: {path.resolve()}",
-        f"{icon_for('size', show_icon)}Size: {stats.st_size} bytes",
+        f"{icon_for('size', show_icon)}Size: {stats.st_size} bytes {format_file_size(stats.st_size)}",
         f"{icon_for('created', show_icon)}Created: {time.ctime(stats.st_ctime)}",
         f"{icon_for('modified', show_icon)}Modified: {time.ctime(stats.st_mtime)}",
         f"{icon_for('mime', show_icon)}MIME Type: {data['mime_type']}",

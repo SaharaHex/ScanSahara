@@ -6,7 +6,7 @@ from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtGui import QDropEvent, QIcon
 
 from metadata_extractor import extract_metadata, format_metadata
-from utils import export_metadata_batch, save_api_key, get_api_key, is_dark_mode_enabled, toggle_dark_mode_setting
+from utils import export_metadata_batch, save_api_key, get_api_key, is_dark_mode_enabled, toggle_dark_mode_setting, resource_path
 from ui.theme import apply_dark_mode, reset_theme
 from ui.about_dialog import AboutDialog
 
@@ -86,10 +86,11 @@ class MetadataApp(QWidget):
 
     def apply_initial_settings(self):
         self.setWindowTitle('ScanSahara - File Metadata Viewer')
-        self.setWindowIcon(QIcon("assets/app_icon.png"))
+        self.setWindowIcon(QIcon(resource_path("assets/app_icon.png")))
         self.resize(500, 500)
         if is_dark_mode_enabled(): # Apply saved theme
             apply_dark_mode(self)
+        else: reset_theme(self)
 
     def dragEnterEvent(self, event):
         # Highlight drop area when file is dragged over
@@ -237,7 +238,7 @@ class MetadataApp(QWidget):
     def show_api_key_dialog(self):
         dialog = QWidget()
         dialog.setWindowTitle("Enter API Key")
-        dialog.setWindowIcon(QIcon("assets/app_icon.png"))
+        dialog.setWindowIcon(QIcon(resource_path("assets/app_icon.png")))
         dialog.setFixedSize(400, 120)
         if is_dark_mode_enabled(): # Apply saved theme
             apply_dark_mode(dialog)
