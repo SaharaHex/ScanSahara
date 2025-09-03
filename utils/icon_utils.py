@@ -1,3 +1,6 @@
+import os
+import platform
+
 ICONS = {
     "file": "📄",
     "path": "📁",
@@ -18,7 +21,12 @@ ICONS = {
     "clean": "🟢"
 }
 
-def icon_for(key, show_icon):
-    # Return the icon for a given key if show_icon is True; otherwise return an empty string
+# Detect if running on a Unix-like system
+IS_UNIX = os.name == "posix" or platform.system() in {"Linux", "Darwin"}
 
-    return f"{ICONS.get(key, '')} " if show_icon else ""
+def icon_for(key, show_icon):
+    # Return the icon for a given key if show_icon is True and not on Unix-like systems; otherwise return an empty string
+
+    if show_icon and not IS_UNIX:
+        return f"{ICONS.get(key, '')} "
+    return ""
