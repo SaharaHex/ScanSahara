@@ -1,4 +1,4 @@
-name: Run ScanSahara Tests
+name: ScanSahara Tests
 
 on:
   push:
