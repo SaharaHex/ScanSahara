@@ -28,6 +28,12 @@ def extract_video_codec_info(file_path):
 
     try:
         with av.open(str(file_path)) as container:
+            format_name = getattr(container.format, "name", "") or ""
+
+            # FFmpeg uses 'image2' or '*_pipe' demuxers for still images
+            if format_name == "image2" or format_name.endswith("_pipe"):
+                return None
+
             if not container.streams.video:
                 return None
 
@@ -35,7 +41,6 @@ def extract_video_codec_info(file_path):
             codec = video.codec_context
             info = {}
 
-            format_name = getattr(container.format, "name", None)
             if isinstance(format_name, str) and format_name:
                 info["Container"] = format_name
 
