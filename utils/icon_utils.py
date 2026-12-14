@@ -15,6 +15,7 @@ ICONS = {
     "others": "🌍",
     "hashes": "🔑",
     "image_meta": "🖼️",
+    "video_meta": "🎞️",
     "virus_total": "🛡️",
     "high_risk": "🔴",
     "suspicious": "🟠",

@@ -3,7 +3,7 @@ from pathlib import Path
 from PIL import Image
 import magic
 
-from utils import icon_for, decode_permissions, compute_all_hashes, get_file_owner, get_threat_color, format_file_size
+from utils import icon_for, decode_permissions, compute_all_hashes, get_file_owner, get_threat_color, format_file_size, extract_video_codec_info
 from api.virustotal_api import query_hash  # Add this import
 
 def extract_metadata(file_path, check_virustotal=False):
@@ -41,6 +41,12 @@ def extract_metadata(file_path, check_virustotal=False):
     except Exception:
         image_info = None
 
+    # Attempt to extract codec details from video files
+    try:
+        video_info = extract_video_codec_info(file_path)
+    except Exception:
+        video_info = None
+
     return {
         "path": path,
         "stats": stats,
@@ -51,7 +57,8 @@ def extract_metadata(file_path, check_virustotal=False):
         "sha256": sha256,
         "vt_result": vt_result,
         "owner": get_file_owner(stats.st_uid),
-        "image_info": image_info
+        "image_info": image_info,
+        "video_info": video_info
     }
 
 def format_metadata(data, show_icon=True):
@@ -104,5 +111,12 @@ def format_metadata(data, show_icon=True):
     else:
         # Handle non-image files or unreadable formats
         metadata.append(f"\n{icon_for('image_meta', show_icon)}No image metadata found.")
+
+    # Append codec details for video files, when available
+    video_info = data.get("video_info")
+    if video_info:
+        metadata.append(f"\n{icon_for('video_meta', show_icon)}Video Codec Information:")
+        for key, value in video_info.items():
+            metadata.append(f"  {key}: {value}")
 
     return metadata
