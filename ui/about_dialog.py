@@ -35,7 +35,7 @@ class AboutDialog(QDialog):
         # Text
         text = QLabel(
             "<b>ScanSahara - File Metadata Viewer</b><br>"
-            "Version 1.0.0 (Aug 2025)<br><br>"
+            "Version 1.0.1 (Dec 2026)<br><br>"
             "Disclaimer <br>"
             "⚠️ This tool is intended for educational and informational purposes only.<br><br>"
             "The presence or absence of metadata, hashes, or VirusTotal results does not guarantee the safety of any file.<br><br>"
